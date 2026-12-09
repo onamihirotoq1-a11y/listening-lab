@@ -488,13 +488,14 @@
     openQuiz(quiz);
   }
 
-  function escapeHtml(s) {
+    function escapeHtml(s) {
     return String(s)
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")
-      .replace(/>/g, ">")
-      .replace(/"/g, """);
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
+
 
   // AI生成（Cloudflare Worker 経由で Gemini を呼ぶ）
   function setGenStatus(msg, kind) {
