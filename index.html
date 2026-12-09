@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOEFL ITP Listening Lab</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>TOEFL ITP Listening Lab</h1>
+    <p class="subtitle">人物ごとに声が変わる、オリジナル英語リスニング問題</p>
+  </header>
+
+  <main>
+    <!-- 問題一覧 -->
+    <section id="picker" class="view">
+      <div class="card">
+        <h2>問題を選ぶ</h2>
+        <div class="part-group">
+          <h3>Part A — Short Conversations</h3>
+          <div class="quiz-list" data-part="A"></div>
+        </div>
+        <div class="part-group">
+          <h3>Part B — Longer Conversations</h3>
+          <div class="quiz-list" data-part="B"></div>
+        </div>
+        <div class="part-group">
+          <h3>Part C — Talks</h3>
+          <div class="quiz-list" data-part="C"></div>
+        </div>
+        <button id="new-quiz-btn" class="btn ghost">＋ 自分で問題を作る</button>
+      </div>
+
+      <div class="card">
+        <h2>学習の記録と苦手分析</h2>
+        <div id="analysis"></div>
+      </div>
+    </section>
+
+    <!-- 出題画面 -->
+    <section id="player" class="view hidden">
+      <div class="card">
+        <div class="player-head">
+          <h2 id="quiz-title"></h2>
+          <div>
+            <span id="quiz-part" class="badge"></span>
+            <span id="quiz-level" class="badge level"></span>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="play-btn" class="btn">▶ 会話を再生</button>
+          <button id="stop-btn" class="btn ghost">■ 停止</button>
+          <label class="rate">
+            速さ
+            <input id="rate" type="range" min="0.6" max="1.2" step="0.05" value="0.95" />
+            <span id="rate-val">0.95x</span>
+          </label>
+        </div>
+
+        <div id="now-speaking" class="now-speaking hidden"></div>
+
+        <details class="voices">
+          <summary>話者ごとの声を設定</summary>
+          <p class="hint">利用できる声は端末・ブラウザによって異なります。英語（en）の声を自動で割り当てています。</p>
+          <div id="voice-map"></div>
+        </details>
+      </div>
+
+      <div class="card">
+        <div id="questions"></div>
+        <div class="player-foot">
+          <button id="check-btn" class="btn">答え合わせ</button>
+          <button id="show-script-btn" class="btn ghost">スクリプトを表示</button>
+          <button id="back-btn" class="btn ghost">← 一覧へ</button>
+        </div>
+        <div id="result" class="result hidden"></div>
+        <div id="script" class="script hidden"></div>
+      </div>
+    </section>
+
+    <!-- エディタ（自作問題） -->
+    <section id="editor" class="view hidden">
+      <div class="card">
+        <h2>問題を作る</h2>
+        <label class="field">
+          タイトル
+          <input id="ed-title" type="text" placeholder="例: At the Coffee Shop" />
+        </label>
+        <div class="row">
+          <label class="field">
+            パート
+            <select id="ed-part">
+              <option value="A">Part A（短い会話）</option>
+              <option value="B">Part B（長い会話）</option>
+              <option value="C">Part C（講義・トーク）</option>
+            </select>
+          </label>
+          <label class="field">
+            レベル
+            <select id="ed-level">
+              <option>Beginner</option>
+              <option>Intermediate</option>
+              <option>Advanced</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field">
+          会話スクリプト（1行に1セリフ。「話者名: セリフ」の形式）
+          <textarea id="ed-script" rows="7" placeholder="Anna: Hi, are you ready to order?
+Ben: Yes, I'll have a latte, please."></textarea>
+        </label>
+
+        <h3>設問</h3>
+        <div id="ed-questions"></div>
+        <button id="ed-add-q" class="btn ghost">＋ 設問を追加</button>
+
+        <div class="player-foot">
+          <button id="ed-save" class="btn">保存して出題</button>
+          <button id="ed-cancel" class="btn ghost">キャンセル</button>
+        </div>
+      </div>
+    </section>
+
+    <p id="tts-warning" class="warning hidden">
+      このブラウザは音声合成（Web Speech API）に対応していないようです。Chrome / Edge / Safari の最新版をお試しください。
+    </p>
+  </main>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
