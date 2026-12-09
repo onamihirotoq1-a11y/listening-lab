@@ -1,11 +1,15 @@
 /* ============================================================
  * TOEFL ITP Listening Lab — app logic
- * Web Speech API (SpeechSynthesis) で話者ごとに声を変える。
- * localStorage に自作問題と成績（苦手分析用）を保存する。
+ * Web Speech API で話者ごとに声を変える。
+ * localStorage に自作問題と成績を保存。
+ * AI生成は Cloudflare Worker 経由で Gemini を呼ぶ。
  * ============================================================ */
 
 (function () {
   "use strict";
+
+  // AI生成に使う Cloudflare Worker の URL
+  const WORKER_URL = "https://toefl-gen.onami-hiroto-q1.workers.dev/";
 
   const synth = window.speechSynthesis;
   const ttsSupported = typeof synth !== "undefined" && "SpeechSynthesisUtterance" in window;
@@ -30,6 +34,12 @@
     quizListC: document.querySelector('.quiz-list[data-part="C"]'),
     analysis: document.getElementById("analysis"),
     newQuizBtn: document.getElementById("new-quiz-btn"),
+
+    genPart: document.getElementById("gen-part"),
+    genLevel: document.getElementById("gen-level"),
+    genTopic: document.getElementById("gen-topic"),
+    genBtn: document.getElementById("gen-btn"),
+    genStatus: document.getElementById("gen-status"),
 
     quizTitle: document.getElementById("quiz-title"),
     quizPart: document.getElementById("quiz-part"),
@@ -145,7 +155,7 @@
       item.innerHTML =
         '<div><div class="q-title">' + escapeHtml(q.title) + "</div>" +
         '<div class="q-meta">' + q.questions.length + " 問" +
-        (q.custom ? " ・ 自作" : "") + "</div></div>" +
+        (q.ai ? " ・ AI生成" : q.custom ? " ・ 自作" : "") + "</div></div>" +
         '<span class="badge level">' + escapeHtml(q.level) + "</span>";
       item.addEventListener("click", () => openQuiz(q));
       target.appendChild(item);
@@ -480,14 +490,62 @@
 
   function escapeHtml(s) {
     return String(s)
-      .replace(/&/g, "&")
-      .replace(/</g, "<")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, ">")
+      .replace(/"/g, """);
+  }
+
+  // AI生成（Cloudflare Worker 経由で Gemini を呼ぶ）
+  function setGenStatus(msg, kind) {
+    el.genStatus.classList.remove("hidden", "ok", "err");
+    if (kind) el.genStatus.classList.add(kind);
+    el.genStatus.textContent = msg;
+  }
+
+  async function generateQuiz() {
+    const part = el.genPart.value;
+    const level = el.genLevel.value;
+    const topic = el.genTopic.value.trim();
+
+    el.genBtn.disabled = true;
+    setGenStatus("生成中… AIが問題を作っています（10〜30秒ほど）", null);
+
+    try {
+      const res = await fetch(WORKER_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ part, level, topic, count: part === "A" ? 1 : 3 }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || data.error) {
+        setGenStatus("生成に失敗しました: " + (data.error || res.status), "err");
+        el.genBtn.disabled = false;
+        return;
+      }
+      if (!data.quiz) {
+        setGenStatus("問題が返ってきませんでした。もう一度お試しください。", "err");
+        el.genBtn.disabled = false;
+        return;
+      }
+
+      const quiz = data.quiz;
+      quiz.custom = true;
+      saveCustomQuiz(quiz);
+      renderQuizList();
+      setGenStatus("✅ 「" + quiz.title + "」を作成しました。出題画面を開きます。", "ok");
+      el.genBtn.disabled = false;
+      openQuiz(quiz);
+    } catch (e) {
+      setGenStatus("通信エラーが発生しました。ネットワークを確認してください。", "err");
+      el.genBtn.disabled = false;
+    }
   }
 
   function bindEvents() {
     el.newQuizBtn.addEventListener("click", openEditor);
+    el.genBtn.addEventListener("click", generateQuiz);
 
     el.playBtn.addEventListener("click", () => {
       if (!currentQuiz) return;
